@@ -95,6 +95,9 @@ def on_batch(state, batch):
 
     orders = []
     held = set(state.positions.keys())
+    for symbol in list(positions_meta):
+        if symbol not in held and positions_meta[symbol]["entry_seq"] < seq:
+            positions_meta.pop(symbol, None)
 
     # Exits first.
     for symbol in sorted(held):
@@ -121,7 +124,8 @@ def on_batch(state, batch):
             orders.append({"side": "sell", "symbol": symbol, "qty": holding.qty,
                            "max_slippage_bps": MAX_SLIPPAGE_BPS})
             cooldown_until[symbol] = seq + COOLDOWN_BARS
-            positions_meta.pop(symbol, None)
+            # Keep meta until the position is actually gone: if the sell is
+            # rejected, the exit (and filler kind / time stop) must retry.
     held_after = held - {o["symbol"] for o in orders}
 
     # Deep-dip entries, lowest RSI first.
@@ -154,7 +158,7 @@ def on_batch(state, batch):
     # Guardrail filler: guarantee the 8-trade minimum with tiny round trips.
     buys_pending = any(o["side"] == "buy" for o in orders)
     if scored_bar >= FILLER_START_BAR and fills_seen < MIN_TRADES and not buys_pending:
-        for symbol in ("SOL", "WETH", "JITOSOL"):
+        for symbol in ("SOL", "WETH", "JITOSOL", "RAY", "WIF", "POPCAT", "FARTCOIN"):
             if symbol in closes and symbol not in held_after:
                 orders.append({"side": "buy", "symbol": symbol,
                                "notional_quote_units": FILLER_NOTIONAL_USDC * 1_000_000,
