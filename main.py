@@ -21,7 +21,9 @@ Deterministic: no clock, no randomness, no network, stdlib only.
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor"))
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, _SCRIPT_DIR)
+sys.path.insert(0, os.path.join(_SCRIPT_DIR, "vendor"))
 import makefun_bars
 
 RSI_PERIOD = 14
